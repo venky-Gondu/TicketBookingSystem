@@ -1,0 +1,25 @@
+This is repo is designed to learn and practice about Object Oriented Design and Analysis of Real World Software Systems by Building them from first Principles.
+This is Fist Project in the series of projects that we will be building to learn and practice Object Oriented Design and Analysis of Real World Software Systems.
+In this repo, we will be building a simple Ticket Booking System for a Movie Theater.
+
+Introduction about the System:
+The Ticket Booking System is a software application that allows users to book tickets for movies at a theater.
+We will be implementing the system using Object Oriented Design principles, 
+focusing on creating classes and objects that represent the various components of the system, such as movies, theaters, showtimes,tickets,users,bookings, and payments.
+
+Functional Requirements:
+1. User able to view available movies and showtimes.
+2. User able to select a movie and showtime to book tickets.
+3. User can able to view seating inside the theater and status of seats(Sold,Locked,Unsold)
+4. Selected seats are locked for a quntun time for payment.
+5. User able to make payment for the selected seats.
+6. User able to receive confirmation of booking after successful payment.
+7. No overlapping bookings for the same seat at the same showtime.
+8. failed payment should not lock the seats and should be available for booking again.
+
+Non-Functional Requirements:
+1. The system should be designed to handle multiple users booking tickets simultaneously.
+2. concurrent bookings should be handled properly to avoid race conditions and ensure data integrity.
+3. payment provider are independent and can be integrated with the system easily.
+4. Concurrent bookings of the same seat must resolve to exactly one winner.
+
