@@ -1,0 +1,977 @@
+# Ticket Booking System — Request / Response Reference
+
+Base URL: `http://localhost:8000/v1`
+
+## Standard Response Envelopes
+
+All responses use one of two standard envelopes:
+
+**Success:**
+{
+    "success": true,
+    "data": { ... }
+}
+
+**Error:**
+{
+    "success": false,
+    "error": {
+        "code": "ERROR_CODE",
+        "message": "Human readable message"
+    }
+}
+
+All monetary amounts are decimal strings. All timestamps are ISO-8601 UTC.
+`user_id` is derived from the access token (Authorization header), not sent in the request body.
+======================================================================
+# Auth
+======================================================================
+
+## POST http://localhost:8000/v1/auth/register
+
+Request:
+{
+    "username": "johndoe",
+    "email": "john@example.com",
+    "phone": "+1234567890",
+    "password": "securePass123"
+}
+
+Response: 201 Created
+{
+    "success": true,
+    "data": {
+        "user_id": "u1001",
+        "username": "johndoe",
+        "email": "john@example.com",
+        "phone": "+1234567890"
+    }
+}
+
+Response: 409 Conflict
+{
+    "success": false,
+    "error": {
+        "code": "USER_ALREADY_EXISTS",
+        "message": "A user with this email already exists."
+    }
+}
+----------------------------------------------------------------------
+
+## POST http://localhost:8000/v1/auth/login
+
+Request:
+{
+    "email": "john@example.com",
+    "password": "securePass123"
+}
+
+Response: 200 OK
+{
+    "success": true,
+    "data": {
+        "access_token": "eyJhbG...",
+        "refresh_token": "eyJhbG...",
+        "expires_in": 3600
+    }
+}
+
+Response: 401 Unauthorized
+{
+    "success": false,
+    "error": {
+        "code": "INVALID_CREDENTIALS",
+        "message": "Authentication is required or the credentials are invalid."
+    }
+}
+----------------------------------------------------------------------
+
+## GET http://localhost:8000/v1/users/me
+
+Request: (Authorization: Bearer <access_token>)
+
+Response: 200 OK
+{
+    "success": true,
+    "data": {
+        "user_id": "u1001",
+        "username": "johndoe",
+        "email": "john@example.com",
+        "phone": "+1234567890",
+        "is_active": true
+    }
+}
+
+Response: 401 Unauthorized
+{
+    "success": false,
+    "error": {
+        "code": "UNAUTHENTICATED",
+        "message": "Authentication is required."
+    }
+}
+======================================================================
+# Movie Management
+======================================================================
+
+## GET http://localhost:8000/v1/movies?page=1&limit=10
+
+Request: {}
+
+Response: 200 OK
+{
+    "success": true,
+    "data": {
+        "movies": [
+            {
+                "movie_id": 101,
+                "title": "Interstellar",
+                "description": "A science fiction movie",
+                "duration_minutes": 169,
+                "language": "English",
+                "genre": ["Sci-Fi", "Drama"],
+                "release_date": "2020-12-10",
+                "is_active": true
+            }
+        ],
+        "pagination": {
+            "page": 1,
+            "limit": 10,
+            "total_items": 100,
+            "total_pages": 10
+        }
+    }
+----------------------------------------------------------------------
+
+## GET http://localhost:8000/v1/movies/{movie_id}
+
+Request: {}
+
+Response: 200 OK
+{
+    "success": true,
+    "data": {
+        "movie_id": 101,
+        "title": "Interstellar",
+        "description": "A science fiction movie",
+        "duration_minutes": 169,
+        "language": "English",
+        "genre": ["Sci-Fi", "Drama"],
+        "release_date": "2020-12-10",
+        "is_active": true
+    }
+}
+
+Response: 404 Not Found
+{
+    "success": false,
+    "error": {
+        "code": "RESOURCE_NOT_FOUND",
+        "message": "Movie not found."
+    }
+}
+----------------------------------------------------------------------
+
+## POST http://localhost:8000/v1/movies (admin)
+
+Request:
+{
+    "title": "Salaar",
+    "description": "Some description",
+    "duration_minutes": 220,
+    "language": "Pan India",
+    "genre": ["Action", "Drama"],
+    "release_date": "2023-12-22"
+}
+
+Response: 201 Created
+{
+    "success": true,
+    "data": {
+        "movie_id": 102,
+        "title": "Salaar",
+        "description": "Some description",
+        "duration_minutes": 220,
+        "language": "Pan India",
+        "genre": ["Action", "Drama"],
+        "release_date": "2023-12-22",
+        "is_active": true
+    }
+}
+
+Response: 403 Forbidden
+{
+    "success": false,
+    "error": {
+        "code": "FORBIDDEN",
+        "message": "You do not have permission to perform this action."
+    }
+}
+----------------------------------------------------------------------
+
+## PUT http://localhost:8000/v1/movies/{movie_id} (admin)
+
+Request:
+{
+    "title": "Salaar: Part 1",
+    "description": "Updated description",
+    "duration_minutes": 225,
+    "language": "Pan India",
+    "genre": ["Action", "Drama"],
+    "release_date": "2023-12-22"
+}
+
+Response: 200 OK
+{
+    "success": true,
+    "data": {
+        "movie_id": 102,
+        "title": "Salaar: Part 1",
+        "description": "Updated description",
+        "duration_minutes": 225,
+        "language": "Pan India",
+        "genre": ["Action", "Drama"],
+        "release_date": "2023-12-22",
+        "is_active": true
+    }
+}
+
+Response: 404 Not Found
+{
+    "success": false,
+    "error": {
+        "code": "RESOURCE_NOT_FOUND",
+        "message": "Movie not found."
+    }
+}
+----------------------------------------------------------------------
+
+## PATCH http://localhost:8000/v1/movies/{movie_id} (admin)
+
+Request:
+{
+    "title": "Salaar: Ceasefire"
+}
+
+Response: 200 OK
+{
+    "success": true,
+    "data": {
+        "movie_id": 102,
+        "title": "Salaar: Ceasefire",
+        "description": "Updated description",
+        "duration_minutes": 225,
+        "language": "Pan India",
+        "genre": ["Action", "Drama"],
+        "release_date": "2023-12-22",
+        "is_active": true
+    }
+}
+----------------------------------------------------------------------
+
+## DELETE http://localhost:8000/v1/movies/{movie_id} (admin)
+
+Request: {}
+
+Response: 200 OK
+{
+    "success": true,
+    "data": {
+        "movie_id": 102,
+        "is_active": false
+    }
+}
+
+Note: DELETE performs logical deactivation (sets is_active = false), not physical deletion.
+
+Response: 404 Not Found / 403 Forbidden
+======================================================================
+# Theater Management
+======================================================================
+
+## GET http://localhost:8000/v1/theaters
+
+Request: {}
+
+Response: 200 OK
+{
+    "success": true,
+    "data": [
+        {
+            "theater_id": 1,
+            "name": "Sandhya",
+            "address": "4-447, Beside HP Petrol, Hope Hospital",
+            "city": "Srikakulam, Andhra Pradesh",
+            "is_active": true
+        }
+    ]
+----------------------------------------------------------------------
+
+## GET http://localhost:8000/v1/theaters/{theater_id}
+
+Request: {}
+
+Response: 200 OK
+{
+    "success": true,
+    "data": {
+        "theater_id": 1,
+        "name": "Sandhya",
+        "address": "4-447, Beside HP Petrol, Hope Hospital",
+        "city": "Srikakulam, Andhra Pradesh",
+        "is_active": true
+    }
+}
+
+Response: 404 Not Found
+{
+    "success": false,
+    "error": {
+        "code": "RESOURCE_NOT_FOUND",
+        "message": "Theater not found."
+    }
+}
+----------------------------------------------------------------------
+
+## POST http://localhost:8000/v1/theaters (admin)
+
+Request:
+{
+    "name": "Vidya",
+    "address": "540, Old Bus Stand",
+    "city": "Visakhapatnam, Andhra Pradesh"
+}
+
+Response: 201 Created
+{
+    "success": true,
+    "data": {
+        "theater_id": 2,
+        "name": "Vidya",
+        "address": "540, Old Bus Stand",
+        "city": "Visakhapatnam, Andhra Pradesh",
+        "is_active": true
+    }
+}
+
+Response: 403 Forbidden
+----------------------------------------------------------------------
+
+## PUT http://localhost:8000/v1/theaters/{theater_id} (admin)
+
+Request:
+{
+    "name": "Vidya Cinemas",
+    "address": "540, Old Bus Stand",
+    "city": "Visakhapatnam, Andhra Pradesh"
+}
+
+Response: 200 OK
+{
+    "success": true,
+    "data": {
+        "theater_id": 2,
+        "name": "Vidya Cinemas",
+        "address": "540, Old Bus Stand",
+        "city": "Visakhapatnam, Andhra Pradesh",
+        "is_active": true
+    }
+}
+----------------------------------------------------------------------
+
+## DELETE http://localhost:8000/v1/theaters/{theater_id} (admin)
+
+Request: {}
+
+Response: 200 OK
+{
+    "success": true,
+    "data": {
+        "theater_id": 2,
+        "is_active": false
+    }
+}
+
+Note: DELETE performs logical deactivation (sets is_active = false).
+----------------------------------------------------------------------
+
+## GET http://localhost:8000/v1/theaters/{theater_id}/screens
+
+Request: {}
+
+Response: 200 OK
+{
+    "success": true,
+    "data": [
+        {
+            "screen_id": 1,
+            "name": "Screen A",
+            "capacity": 140,
+            "theater_id": 1,
+            "is_active": true
+        }
+    ]
+======================================================================
+# Screen Management
+======================================================================
+
+## POST http://localhost:8000/v1/theaters/{theater_id}/screens (admin)
+
+Request:
+{
+    "name": "G",
+    "capacity": 160
+}
+
+Response: 201 Created
+{
+    "success": true,
+    "data": {
+        "screen_id": 2,
+        "name": "G",
+        "capacity": 160,
+        "theater_id": 1,
+        "is_active": true
+    }
+----------------------------------------------------------------------
+
+## GET http://localhost:8000/v1/screens/{screen_id}
+
+Request: {}
+
+Response: 200 OK
+{
+    "success": true,
+    "data": {
+        "screen_id": 1,
+        "name": "Screen A",
+        "capacity": 140,
+        "theater_id": 1,
+        "is_active": true
+    }
+----------------------------------------------------------------------
+
+## PUT http://localhost:8000/v1/screens/{screen_id} (admin)
+
+Request:
+{
+    "name": "G",
+    "capacity": 160
+}
+
+Response: 200 OK
+{
+    "success": true,
+    "data": {
+        "screen_id": 2,
+        "name": "G",
+        "capacity": 160,
+        "theater_id": 1,
+        "is_active": true
+    }
+----------------------------------------------------------------------
+
+## PATCH http://localhost:8000/v1/screens/{screen_id} (admin)
+
+Request:
+{
+    "capacity": 160
+}
+
+Response: 200 OK
+{
+    "success": true,
+    "data": {
+        "screen_id": 2,
+        "name": "G",
+        "capacity": 160,
+        "theater_id": 1,
+        "is_active": true
+    }
+----------------------------------------------------------------------
+
+## DELETE http://localhost:8000/v1/screens/{screen_id} (admin)
+
+Request: {}
+
+Response: 200 OK
+{
+    "success": true,
+    "data": {
+        "screen_id": 2,
+        "is_active": false
+    }
+
+Note: DELETE performs logical deactivation.
+----------------------------------------------------------------------
+
+## GET http://localhost:8000/v1/screens/{screen_id}/seats
+
+Request: {}
+
+Response: 200 OK
+{
+    "success": true,
+    "data": {
+        "screen_id": 1,
+        "rows": 14,
+        "columns": 40,
+        "seats": [
+            {
+                "seat_id": 1,
+                "row": "A",
+                "seat_number": 1,
+                "category": "regular",
+                "is_active": true
+            }
+        ]
+    }
+======================================================================
+# Showtime Management
+======================================================================
+
+## GET http://localhost:8000/v1/showtimes?movie_id=&theater_id=&date=
+
+Request: {}
+
+Response: 200 OK
+{
+    "success": true,
+    "data": [
+        {
+            "showtime_id": 100,
+            "movie_id": 101,
+            "screen_id": 1,
+            "show_date": "2026-12-25",
+            "start_time": "10:00",
+            "end_time": "12:00",
+            "price": "200.00",
+            "status": "SCHEDULED",
+            "is_active": true
+        }
+    ]
+----------------------------------------------------------------------
+
+## GET http://localhost:8000/v1/showtimes/{showtime_id}
+
+Request: {}
+
+Response: 200 OK
+{
+    "success": true,
+    "data": {
+        "showtime_id": 100,
+        "movie_id": 101,
+        "movie_title": "Interstellar",
+        "screen_id": 1,
+        "screen_name": "Screen A",
+        "theater_id": 1,
+        "theater_name": "Sandhya",
+        "show_date": "2026-12-25",
+        "start_time": "10:00",
+        "end_time": "12:00",
+        "price": "200.00",
+        "status": "SCHEDULED",
+        "is_active": true
+    }
+
+Response: 404 Not Found
+{
+    "success": false,
+    "error": {
+        "code": "RESOURCE_NOT_FOUND",
+        "message": "Showtime not found."
+    }
+}
+----------------------------------------------------------------------
+
+## POST http://localhost:8000/v1/showtimes (admin)
+
+Request:
+{
+    "movie_id": 101,
+    "screen_id": 1,
+    "show_date": "2026-12-25",
+    "start_time": "14:00",
+    "end_time": "16:00",
+    "price": "150.00",
+    "status": "SCHEDULED"
+}
+
+Response: 201 Created
+{
+    "success": true,
+    "data": {
+        "showtime_id": 100,
+        "movie_id": 101,
+        "screen_id": 1,
+        "show_date": "2026-12-25",
+        "start_time": "14:00",
+        "end_time": "16:00",
+        "price": "150.00",
+        "status": "SCHEDULED",
+        "is_active": true
+    }
+
+Response: 409 Conflict
+{
+    "success": false,
+    "error": {
+        "code": "SCHEDULE_CLASH",
+        "message": "Movie time overlaps or screen is already allocated."
+    }
+}
+----------------------------------------------------------------------
+
+## PATCH http://localhost:8000/v1/showtimes/{showtime_id} (admin)
+
+Request:
+{
+    "status": "CANCELLED"
+}
+
+Response: 200 OK
+{
+    "success": true,
+    "data": {
+        "showtime_id": 100,
+        "status": "CANCELLED",
+        "is_active": true
+    }
+
+Note: Use PATCH to set status=CANCELLED instead of DELETE. DELETE performs logical deactivation (is_active=false).
+----------------------------------------------------------------------
+
+## DELETE http://localhost:8000/v1/showtimes/{showtime_id} (admin)
+
+Request: {}
+
+Response: 200 OK
+{
+    "success": true,
+    "data": {
+        "showtime_id": 100,
+        "is_active": false
+    }
+
+Note: DELETE performs logical deactivation (sets is_active = false). Use PATCH to cancel the show.
+----------------------------------------------------------------------
+
+## GET http://localhost:8000/v1/showtimes/{showtime_id}/seats
+
+Request: {}
+
+Response: 200 OK
+{
+    "success": true,
+    "data": {
+        "showtime_id": 100,
+        "screen_id": 1,
+        "seats": [
+            {
+                "show_seat_id": "100-1",
+                "seat_id": 1,
+                "row": "A",
+                "seat_number": 1,
+                "category": "regular",
+                "state": "FREE",
+                "price": "200.00",
+                "version": 0
+            },
+            {
+                "show_seat_id": "100-2",
+                "seat_id": 2,
+                "row": "A",
+                "seat_number": 2,
+                "category": "regular",
+                "state": "FREE",
+                "price": "200.00",
+                "version": 0
+            }
+        ]
+    }
+======================================================================
+# Booking Management
+======================================================================
+
+## POST http://localhost:8000/v1/bookings
+
+Request:
+{
+    "showtime_id": "100",
+    "seats": [1, 2]
+}
+
+Note: user_id is derived from the access token (Authorization header), not sent in the body.
+Payment is NOT initiated here. Use POST http://localhost:8000/v1/bookings/{booking_id}/payments to initiate payment.
+
+Response: 201 Created
+{
+    "success": true,
+    "data": {
+        "booking_id": "bok_550e8400-e29b-41d4-a716-446655440000",
+        "user_id": "u1001",
+        "showtime_id": "100",
+        "status": "LOCKED",
+        "hold_expires_at": "2026-12-25T09:05:00Z",
+        "total_amount": "400.00",
+        "created_at": "2026-12-25T09:00:00Z",
+        "locked_seats": [
+            {
+                "show_seat_id": "100-1",
+                "seat_id": 1,
+                "state": "LOCKED",
+                "version": 1
+            },
+            {
+                "show_seat_id": "100-2",
+                "seat_id": 2,
+                "state": "LOCKED",
+                "version": 1
+            }
+        ]
+    }
+
+Response: 423 Locked
+{
+    "success": false,
+    "error": {
+        "code": "RESOURCE_LOCKED",
+        "message": "One or more seats are currently locked. Try again later."
+    }
+
+Response: 400 Bad Request
+{
+    "success": false,
+    "error": {
+        "code": "INVALID_REQUEST",
+        "message": "Invalid showtime ID or seat not available."
+    }
+----------------------------------------------------------------------
+
+## GET http://localhost:8000/v1/bookings/{booking_id}
+
+Request: {}
+
+Response: 200 OK
+{
+    "success": true,
+    "data": {
+        "booking_id": "bok_550e8400-e29b-41d4-a716-446655440000",
+        "user_id": "u1001",
+        "showtime_id": "100",
+        "status": "CONFIRMED",
+        "hold_expires_at": "2026-12-25T09:05:00Z",
+        "total_amount": "400.00",
+        "created_at": "2026-12-25T09:00:00Z"
+    }
+
+Response: 404 Not Found
+{
+    "success": false,
+    "error": {
+        "code": "RESOURCE_NOT_FOUND",
+        "message": "Booking not found."
+    }
+----------------------------------------------------------------------
+
+## GET http://localhost:8000/v1/bookings
+
+Request: {}
+
+Response: 200 OK
+{
+    "success": true,
+    "data": [
+        {
+            "booking_id": "bok_550e8400-e29b-41d4-a716-446655440000",
+            "showtime_id": "100",
+            "status": "CONFIRMED",
+            "created_at": "2026-12-25T09:00:00Z",
+            "total_amount": "400.00"
+        }
+    ]
+
+Response: 401 Unauthorized
+{
+    "success": false,
+    "error": {
+        "code": "UNAUTHENTICATED",
+        "message": "Authentication is required."
+    }
+----------------------------------------------------------------------
+
+## POST http://localhost:8000/v1/bookings/{booking_id}/cancel
+
+Request: {}
+
+Response: 200 OK
+{
+    "success": true,
+    "data": {
+        "booking_id": "bok_550e8400-e29b-41d4-a716-446655440000",
+        "status": "CANCELLED"
+    }
+
+Response: 404 Not Found
+Response: 409 Conflict
+{
+    "success": false,
+    "error": {
+        "code": "BOOKING_NOT_CANCELLABLE",
+        "message": "Only confirmed bookings can be cancelled."
+    }
+======================================================================
+# Payment Management
+======================================================================
+
+## POST http://localhost:8000/v1/bookings/{booking_id}/payments
+
+Request: {}
+
+Note: Initiates payment for a LOCKED booking. This is a separate step from booking creation.
+
+Response: 201 Created
+{
+    "success": true,
+    "data": {
+        "payment_id": "pay_550e8400-e29b-41d4-a716-446655440001",
+        "booking_id": "bok_550e8400-e29b-41d4-a716-446655440000",
+        "amount": "400.00",
+        "payment_method": "gateway",
+        "status": "PENDING",
+        "transaction_id": "stripe_101",
+        "created_at": "2026-12-25T09:00:00Z"
+    }
+
+Response: 404 Not Found
+{
+    "success": false,
+    "error": {
+        "code": "RESOURCE_NOT_FOUND",
+        "message": "Booking not found."
+    }
+
+Response: 409 Conflict
+{
+    "success": false,
+    "error": {
+        "code": "BOOKING_NOT_LOCKED",
+        "message": "Booking is not in LOCKED state."
+    }
+----------------------------------------------------------------------
+
+## GET http://localhost:8000/v1/bookings/{booking_id}/payments
+
+Request: {}
+
+Response: 200 OK
+{
+    "success": true,
+    "data": [
+        {
+            "payment_id": "pay_550e8400-e29b-41d4-a716-446655440001",
+            "booking_id": "bok_550e8400-e29b-41d4-a716-446655440000",
+            "amount": "400.00",
+            "payment_method": "gateway",
+            "status": "SUCCESS",
+            "transaction_id": "stripe_101",
+            "created_at": "2026-12-25T09:00:00Z"
+        }
+    ]
+----------------------------------------------------------------------
+
+## GET http://localhost:8000/v1/payments/{payment_id}
+
+Request: {}
+
+Response: 200 OK
+{
+    "success": true,
+    "data": {
+        "payment_id": "pay_550e8400-e29b-41d4-a716-446655440001",
+        "booking_id": "bok_550e8400-e29b-41d4-a716-446655440000",
+        "amount": "400.00",
+        "payment_method": "gateway",
+        "status": "SUCCESS",
+        "transaction_id": "stripe_101",
+        "created_at": "2026-12-25T09:00:00Z"
+    }
+
+Response: 404 Not Found
+----------------------------------------------------------------------
+
+## POST http://localhost:8000/v1/payments/webhook
+
+Request:
+{
+    "transaction_id": "stripe_101",
+    "status": "SUCCESS",
+    "amount": "400.00",
+    "provider": "stripe"
+}
+
+Response: 200 OK
+{}
+
+Response: 400 Bad Request
+{
+    "success": false,
+    "error": {
+        "code": "INVALID_WEBHOOK",
+        "message": "Invalid webhook payload."
+    }
+======================================================================
+# Ticket Management
+======================================================================
+
+## GET http://localhost:8000/v1/bookings/{booking_id}/tickets
+
+Request: {}
+
+Response: 200 OK
+{
+    "success": true,
+    "data": [
+        {
+            "ticket_id": "tic_550e8400-e29b-41d4-a716-446655440002",
+            "ticket_number": "tic_550e8400-e29b-41d4-a716-446655440002",
+            "booking_id": "bok_550e8400-e29b-41d4-a716-446655440000",
+            "show_seat_id": "100-1",
+            "status": "ACTIVE",
+            "issued_at": "2026-12-25T09:01:00Z"
+        }
+    ]
+
+Response: 404 Not Found
+----------------------------------------------------------------------
+
+## GET http://localhost:8000/v1/tickets/{ticket_id}
+
+Request: {}
+
+Response: 200 OK
+{
+    "success": true,
+    "data": {
+        "ticket_id": "tic_550e8400-e29b-41d4-a716-446655440002",
+        "ticket_number": "tic_550e8400-e29b-41d4-a716-446655440002",
+        "booking_id": "bok_550e8400-e29b-41d4-a716-446655440000",
+        "show_seat_id": "100-1",
+        "status": "ACTIVE",
+        "issued_at": "2026-12-25T09:01:00Z"
+    }
+
+Response: 404 Not Found
+----------------------------------------------------------------------
+
+## GET http://localhost:8000/v1/tickets/{ticket_id}/download
+
+Request: {}
+
+Response: 200 OK
+Content-Type: application/pdf
+
+<PDF binary content>
+
+Response: 404 Not Found
