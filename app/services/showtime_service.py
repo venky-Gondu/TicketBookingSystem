@@ -26,12 +26,13 @@ class ShowtimeService:
                 state=SeatState.FREE,
                 price=base_price,
                 version=0,
+                is_active=s.get_is_active(),
             )
         self.show_seats[showtime_id] = show_seats
 
     def get_available_seats(self, showtime_id):
         show_seats = self.show_seats.get(showtime_id, {})
-        return [seat for seat in show_seats.values() if seat.state == SeatState.FREE]
+        return [seat for seat in show_seats.values() if seat.state == SeatState.FREE and seat.get_is_active()]
 
     def get_show_seat(self, showtime_id, seat_id):
         show_seats = self.show_seats.get(showtime_id, {})

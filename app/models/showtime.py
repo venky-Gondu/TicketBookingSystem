@@ -3,6 +3,7 @@ from datetime import date
 from decimal import Decimal
 from app.core.enums import SeatState, ShowStatus
 
+
 @dataclass
 class Showtime:
     showtime_id: int
@@ -13,6 +14,7 @@ class Showtime:
     end_time: str
     price: Decimal
     status: ShowStatus
+    is_active: bool = True
 
     def get_showtime_id(self):
         return self.showtime_id
@@ -30,6 +32,11 @@ class Showtime:
         return self.price
     def get_status(self):
         return self.status
+    def get_is_active(self):
+        return self.is_active
+    def deactivate(self):
+        self.is_active = False
+
 
 @dataclass
 class ShowSeat:
@@ -39,5 +46,11 @@ class ShowSeat:
     state: SeatState
     price: Decimal
     version: int = 0
+    is_active: bool = True
 
-
+    def get_is_active(self):
+        return self.is_active
+    def deactivate(self):
+        self.is_active = False
+    def activate(self):
+        self.is_active = True

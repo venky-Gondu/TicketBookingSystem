@@ -32,3 +32,8 @@ class ShowStatus(Enum):
     SCHEDULED = "SCHEDULED"
     CANCELLED = "CANCELLED"
     COMPLETED = "COMPLETED"
+
+
+class ResourceStatus(Enum):
+    ACTIVE = "ACTIVE"
+    INACTIVE = "INACTIVE"

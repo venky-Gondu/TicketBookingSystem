@@ -1,89 +1,104 @@
-classDiagram{
+classDiagram
+
     direction TB
-    %%USER
-    class User{
-        +String user_Id
+
+    %% USER
+    class User {
+        +int user_id
         +String username
         +String email
         +String phone
-
+        +ResourceStatus status = ACTIVE
+        +deactivate()
+        +activate()
     }
 
-    %%MOVIE CATELOG
-    class Movie{
-        +String movie_Id
+    %% MOVIE CATALOG
+    class Movie {
+        +int movie_id
         +String title
         +String description
         +int duration
         +String language
         +String genre
         +Date release_date
-
-
+        +ResourceStatus status = ACTIVE
+        +deactivate()
+        +activate()
     }
 
     %% THEATER MANAGEMENT
-    class Theater{
-        +String Theater_id
+    class Theater {
+        +int theater_id
         +String name
         +String address
         +String city
+        +ResourceStatus status = ACTIVE
+        +deactivate()
+        +activate()
     }
 
-
-    %% SCREEN MANAGEMENT
-    class Screen{
-        +String Screen_id
+    class Screen {
+        +int screen_id
         +String name
-        +int Capacity
-
+        +int capacity
+        +int theater_id
+        +ResourceStatus status = ACTIVE
+        +deactivate()
+        +activate()
     }
 
     class Seat {
-        +String seat_id
+        +int seat_id
         +String row
-        +int number
+        +int seat_number
         +String category
+        +ResourceStatus status = ACTIVE
+        +deactivate()
+        +activate()
     }
 
     %% SHOW MANAGEMENT
-
-    class Showtime{
-        +String showtime_id
-        +String movie_id
-        +String screen_id
-        +DateTime start_time
-        +DateTime end_time
-        +Decimal base_price
-        +Status status
-
+    class Showtime {
+        +int showtime_id
+        +int movie_id
+        +int screen_id
+        +String show_date
+        +String start_time
+        +String end_time
+        +Decimal price
+        +ShowStatus status
+        +bool is_active
+        +deactivate()
     }
 
-     class ShowSeat {
+    class ShowSeat {
         +String show_seat_id
         +String showtime_id
         +String seat_id
         +SeatState state
         +Decimal price
         +int version
+        +bool is_active
+        +deactivate()
+        +activate()
     }
 
     %% BOOKING MANAGEMENT
-    class Booking{
+    class Booking {
         +String booking_id
         +String user_id
         +String showtime_id
         +BookingStatus status
-        +DateTime craeted_at
+        +DateTime created_at
         +DateTime hold_expires_at
-        +Decimal total_price
-
-        +conform()
+        +Decimal total_amount
+        +confirm()
         +cancel()
         +expire()
     }
 
-    class Ticket{
+    class Ticket {
         +String ticket_id
         +String ticket_number
         +String booking_id
@@ -93,18 +108,24 @@ classDiagram{
     }
 
     %% PAYMENT MANAGEMENT
-    class Payment{
+    class Payment {
         +String payment_id
         +String booking_id
         +Decimal amount
+        +String payment_method
         +PaymentStatus status
-        +String Provider 
         +String transaction_id
         +DateTime created_at
-
     }
 
-    class PaymentGateway {
+    class PaymentService {
+        -PaymentGatewayService gateway
+        +initiate_payment(amount, currency)
+        +verify_payment(transaction_id)
+        +refund_payment(transaction_id, amount)
+    }
+
+    class PaymentGatewayService {
         <<interface>>
         +initiate_payment(amount, currency)
         +verify_payment(transaction_id)
@@ -131,20 +152,48 @@ classDiagram{
 
     %% SERVICES
     class BookingService {
-        +create_booking(user_id, showtime_id, seats)
-        +confirm_booking(booking_id)
+        -Map bookings
+        -Map booking_seats
+        -Map booking_payments
+        -Lock _lock
+        +create_booking(user_id, showtime_id, seat_ids)
+        +initiate_payment_for_booking(booking_id, payment_service)
+        +confirm_booking(booking_id, payment_service)
         +cancel_booking(booking_id)
     }
 
     class TicketService {
-        +generate_tickets(booking_id)
+        -Map tickets
+        +generate_tickets(booking_id, show_seats)
         +cancel_tickets(booking_id)
         +validate_ticket(ticket_id)
     }
 
     class ShowtimeService {
+        -Map showtimes
+        -Map show_seats
         +get_showtime(showtime_id)
+        +add_showtime(showtime)
+        +initialize_show_seats(showtime_id, screen_seats, base_price)
         +get_available_seats(showtime_id)
+        +get_show_seat(showtime_id, seat_id)
+    }
+
+    %% ENUMS
+    class SeatState {
+        <<enumeration>>
+        FREE
+        LOCKED
+        SOLD
+    }
+
+    class BookingStatus {
+        <<enumeration>>
+        REQUESTED
+        LOCKED
+        CONFIRMED
+        CANCELLED
+        EXPIRED
     }
 
     class PaymentStatus {
@@ -169,6 +218,12 @@ classDiagram{
         COMPLETED
     }
 
+    class ResourceStatus {
+        <<enumeration>>
+        ACTIVE
+        INACTIVE
+    }
+
     %% PHYSICAL RELATIONSHIPS
     Theater "1" *-- "1..*" Screen : owns
     Screen "1" *-- "1..*" Seat : contains
@@ -190,15 +245,15 @@ classDiagram{
 
     %% SERVICE RELATIONSHIPS
     BookingService --> ShowtimeService : validates showtime
-    BookingService --> PaymentService : processes payment
+    BookingService --> PaymentService : processes payment (passed per call)
     BookingService --> TicketService : generates tickets
 
     PaymentService --> Payment : manages
-    PaymentService --> PaymentGateway : depends on abstraction
+    PaymentService --> PaymentGatewayService : depends on abstraction
 
-    PaymentGateway <|.. RazorpayGateway
-    PaymentGateway <|.. StripeGateway
-    PaymentGateway <|.. PayPalGateway
+    PaymentGatewayService <|.. RazorpayGateway
+    PaymentGatewayService <|.. StripeGateway
+    PaymentGatewayService <|.. PayPalGateway
 
     %% ENUM RELATIONSHIPS
     ShowSeat --> SeatState : has
@@ -206,4 +261,8 @@ classDiagram{
     Payment --> PaymentStatus : has
     Ticket --> TicketStatus : has
     Showtime --> ShowStatus : has
-}
+    User --> ResourceStatus : has
+    Movie --> ResourceStatus : has
+    Theater --> ResourceStatus : has
+    Screen --> ResourceStatus : has
+    Seat --> ResourceStatus : has
