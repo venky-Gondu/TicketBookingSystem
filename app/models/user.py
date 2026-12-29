@@ -7,6 +7,7 @@ from app.core.enums import ResourceStatus
 class User:
     user_id: int
     username: str
+    password:str
     email: str
     phone: str
     status: ResourceStatus = ResourceStatus.ACTIVE
@@ -15,6 +16,8 @@ class User:
         return self.user_id
     def get_username(self):
         return self.username
+    def get_password(self):
+        return self.password
     def get_email(self):
         return self.email
     def get_phone(self):
